@@ -12,7 +12,9 @@
 #'   weight = NULL,
 #'   is.onetail = TRUE,
 #'   eff.sign = NULL,
-#'   alpha = 0.5
+#'   alpha = 0.5,
+#'   p.adjust.method = c("none", "holm", "hochberg", "hommel", "bonferroni",
+#'                       "BH", "BY", "fdr")
 #' )
 #'
 #' @param pmat A \eqn{K \times N} matrix of individual \eqn{p}-values, where \eqn{K} is the number of studies and \eqn{N} is the number of outcomes.
@@ -21,6 +23,7 @@
 #' @param is.onetail Logical. If \code{TRUE}, \eqn{p}-values are combined without considering effect directions. If \code{FALSE}, effect directions are used via \code{eff.sign}. Default is \code{TRUE}. Not relevant for \code{"Vote counting"}.
 #' @param eff.sign An optional \eqn{K \times N} matrix indicating the signs of effect sizes (e.g., \code{+1} or \code{-1}). Only used when \code{is.onetail = FALSE}. Not relevant for \code{"Vote counting"}.
 #' @param alpha Numeric value defining the \eqn{p}-value cutoff for the \code{"Vote counting"} method. By default, \code{alpha = 0.5} splits \eqn{p}-values at 0.5. Values between \code{alpha} and \code{1 - alpha} are treated as neutral. If \code{alpha > 1}, it is interpreted as a percentage.
+#' @param p.adjust.method Character string specifying the method used to adjust the combined \eqn{p}-values for multiple comparisons across outcomes, passed to \code{\link[stats]{p.adjust}}. One of \code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"}, \code{"fdr"}, or \code{"none"}. Default is \code{"none"}, i.e. no adjustment.
 #'
 #' @details
 #' The \code{MetaHDpval} function offers five traditional and more recent
@@ -53,7 +56,11 @@
 #'   combined \eqn{p}-value for each outcome.
 #' }
 #'
-#' @return A numeric vector of length \eqn{N} containing the combined \eqn{p}-values for each outcome.
+#' @return A list containing \code{p}, an \eqn{N}-dimensional numeric vector of
+#' the raw combined \eqn{p}-value for each outcome. When \code{p.adjust.method}
+#' is not \code{"none"}, the list also contains \code{p.adjusted}, the
+#' corresponding \eqn{p}-value adjusted for multiple comparisons according to
+#' \code{p.adjust.method}.
 #'
 #' @examples
 #' ## Example with 5 studies and 12 outcomes
@@ -70,6 +77,10 @@
 #'
 #' ## Vote counting
 #' MetaHDpval(pmat, method = "Vote counting", alpha = 0.4)
+#'
+#' ## Fisher's method with Benjamini-Hochberg adjustment across outcomes
+#' MetaHDpval(pmat, method = "Fisher", is.onetail = FALSE, eff.sign = eff.sign,
+#'            p.adjust.method = "BH")
 #'
 #' @references
 #' Yoon, S., Baik, B., Park, T., et al. (2021). \emph{Powerful p-value combination methods to detect incomplete association}.
@@ -92,10 +103,12 @@
 #'
 #' @importFrom metapro wFisher wZ lancaster
 #' @importFrom metap votep
+#' @importFrom stats p.adjust
 
 
-MetaHDpval <- function(pmat,method = c("Fisher", "Stouffer", "wZ", "Lancaster", "wFisher", "Vote counting"),weight = NULL,is.onetail = TRUE,eff.sign = NULL,alpha = 0.5) {
+MetaHDpval <- function(pmat,method = c("Fisher", "Stouffer", "wZ", "Lancaster", "wFisher", "Vote counting"),weight = NULL,is.onetail = TRUE,eff.sign = NULL,alpha = 0.5,p.adjust.method = c("none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr")) {
   method <- match.arg(method)
+  p.adjust.method <- match.arg(p.adjust.method)
   N <- ncol(pmat)
   cmb_p  <- numeric(N)
   if (method != "Vote counting" && !is.onetail && is.null(eff.sign)) {
@@ -126,6 +139,10 @@ MetaHDpval <- function(pmat,method = c("Fisher", "Stouffer", "wZ", "Lancaster", 
     )
     cmb_p[n] <- res$p
   }
-  return(cmb_p)
+  if (p.adjust.method == "none") {
+    return(list(p = cmb_p))
+  }
+  adj_p <- stats::p.adjust(cmb_p, method = p.adjust.method)
+  return(list(p = cmb_p, p.adjusted = adj_p))
 }
 

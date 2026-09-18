@@ -23,7 +23,9 @@
 #'   optim.maxiter = 2000,
 #'   rigls.iter = 1,
 #'   initPsi = NULL,
-#'   impute.var = 10^4
+#'   impute.var = 10^4,
+#'   p.adjust.method = c("none", "holm", "hochberg", "hommel", "bonferroni", 
+#'                       "BH", "BY", "fdr")
 #' )
 #'
 #' @param Y treatment effect sizes of the outcomes. This should be in the form of a K x N matrix.
@@ -57,6 +59,7 @@
 #' @param rigls.iter number of iterations of the restricted iterative generalized least square algorithm (RIGLS) when used in the initial phase of hybrid optimization procedure. Default is set to 1.
 #' @param initPsi N x N diagonal matrix representing the starting values of the between-study variances to be used in the optimization procedures. If not specified, the starting values in Psi default to a diagonal matrix with variances set to 1.
 #' @param impute.var multiplier for replacing the missing variances in Slist.(a large value, default is 10^4).
+#' @param p.adjust.method Character string specifying the method used to adjust the outcome-wise \eqn{p}-values (\code{pVal}) for multiple comparisons across outcomes, passed to \code{\link[stats]{p.adjust}}. One of \code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"}, \code{"fdr"}, or \code{"none"}. Default is \code{"none"}, i.e. no adjustment.
 #'
 #' @details
 #' If \code{parallel = TRUE}, the divide-and-conquer approach may be evaluated in parallel. Parallel execution is implemented using the \code{future} R package.
@@ -71,7 +74,10 @@
 #' \itemize{
 #'   \item \code{estimate}: An \eqn{N}-dimensional vector of the combined estimates.
 #'   \item \code{std.err}: An \eqn{N}-dimensional vector of the associated standard errors.
-#'   \item \code{pVal}: An \eqn{N}-dimensional vector of the \eqn{p}-values.
+#'   \item \code{pVal}: An \eqn{N}-dimensional vector of the raw \eqn{p}-values.
+#'   \item \code{pVal.adjusted}: An \eqn{N}-dimensional vector of the \eqn{p}-values
+#'     adjusted for multiple comparisons according to \code{p.adjust.method}. Only
+#'     present when \code{p.adjust.method != "none"}.
 #'   \item \code{I2.stat}: \eqn{I^2} statistics.
 #'   \item \code{clustering_diagnostics}: A list of clustering diagnostic outputs
 #'     returned when \code{useDivideConquer = TRUE} and \code{DCgroups = NULL}.
@@ -155,7 +161,7 @@
 #' @importFrom Rcpp sourceCpp
 #' @importFrom matrixcalc is.positive.definite
 #' @importFrom Matrix nearPD
-#' @importFrom stats na.omit cor optim pnorm as.dist hclust cutree
+#' @importFrom stats na.omit cor optim pnorm as.dist hclust cutree p.adjust
 #' @importFrom utils capture.output
 #' @importFrom dynamicTreeCut cutreeDynamic
 #' @importFrom cluster silhouette
@@ -173,10 +179,12 @@ MetaHD <- function(Y, Slist, Psi = NULL, method = c("multi","REM","FEM"),
                    dendro.height = NULL, dendro.k = NULL,
                    est.wscor = FALSE, shrinkCor = TRUE, impute.na = FALSE,
                    optim.algorithm = c("BOBYQA","hybrid","L-BFGS-B"), 
-                   optim.maxiter = 2000, rigls.iter = 1, initPsi = NULL, impute.var = 10^4){
+                   optim.maxiter = 2000, rigls.iter = 1, initPsi = NULL, impute.var = 10^4,
+                   p.adjust.method = c("none", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr")){
   method <- match.arg(method)
   bscov <- match.arg(bscov)
   optim.algorithm <- match.arg(optim.algorithm)
+  p.adjust.method <- match.arg(p.adjust.method)
   y <- Y
   if (!is.matrix(y)){
     y <- as.matrix(y)
@@ -310,6 +318,7 @@ MetaHD <- function(Y, Slist, Psi = NULL, method = c("multi","REM","FEM"),
         I2.stat = i2_DC[idx],
         clustering_diagnostics = if (useDivideConquer && is.null(DCgroups)) clust_diagnostics else NULL
       )
+      out <- .attach_p_adjust(out, p.adjust.method)
       class(out) <- "MetaHD"
       return(out)
     }else {
@@ -317,6 +326,7 @@ MetaHD <- function(Y, Slist, Psi = NULL, method = c("multi","REM","FEM"),
         warning("Large number of outcomes (N = ", N, "). Computation may be slow; consider using the divide-and-conquer approach (set useDivideConquer = TRUE).", call. = FALSE)
       }
       out <- .MetaHD_core(y = y, Slist = Slist, Psi = Psi, method = method, bscov = bscov, est.wscor = est.wscor, shrinkCor = shrinkCor, optim.algorithm = optim.algorithm, optim.maxiter = optim.maxiter, rigls.iter = rigls.iter, initPsi = initPsi, impute.na = impute.na, impute.var = impute.var, N = N, K = K, p = p, q = q)
+      out <- .attach_p_adjust(out, p.adjust.method)
       class(out) <- "MetaHD"
       return(out)
     }
@@ -338,6 +348,7 @@ MetaHD <- function(Y, Slist, Psi = NULL, method = c("multi","REM","FEM"),
                 std.err = std.err,
                 pVal = pvalue,
                 I2.stat = I2)
+    out <- .attach_p_adjust(out, p.adjust.method)
     class(out) <- "MetaHD"
     return(out)
   }
@@ -361,8 +372,9 @@ MetaHD <- function(Y, Slist, Psi = NULL, method = c("multi","REM","FEM"),
 #'
 #' @return \code{summary()} returns a data frame with one row per outcome and
 #'   the columns \code{outcome}, \code{estimate}, \code{std.err}, \code{pVal}
-#'   and \code{I2.stat}. \code{print()} displays a concise overview and
-#'   invisibly returns \code{x}.
+#'   and \code{I2.stat}, plus \code{pVal.adjusted} when \code{x} was fitted
+#'   with \code{p.adjust.method != "none"}. \code{print()} displays a concise
+#'   overview and invisibly returns \code{x}.
 #'
 #' @examples
 #' Y <- simdata.1$Y
@@ -386,6 +398,7 @@ NULL
 #' @rdname MetaHD-outputs
 #' @method summary MetaHD
 #' @export
+#' 
 summary.MetaHD <- function(object, outcome_names = NULL, ...) {
   n <- length(object$estimate)
   if (is.null(outcome_names)) {
@@ -408,7 +421,7 @@ summary.MetaHD <- function(object, outcome_names = NULL, ...) {
   } else if (length(i2) != n) {
     i2 <- rep(NA_real_, n)
   }
-  data.frame(
+  tab <- data.frame(
     outcome = outcome_names,
     estimate = object$estimate,
     std.err = object$std.err,
@@ -417,6 +430,10 @@ summary.MetaHD <- function(object, outcome_names = NULL, ...) {
     row.names = NULL,
     stringsAsFactors = FALSE
   )
+  if (!is.null(object$pVal.adjusted)) {
+    tab$pVal.adjusted <- object$pVal.adjusted
+  }
+  tab
 }
 
 #' @rdname MetaHD-outputs

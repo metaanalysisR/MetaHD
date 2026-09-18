@@ -80,6 +80,15 @@
               I2.stat = i2))
 }
 
+##################### Multiple-testing adjustment helper ######################
+
+.attach_p_adjust <- function(out, p.adjust.method) {
+  if (p.adjust.method != "none") {
+    out$pVal.adjusted <- stats::p.adjust(out$pVal, method = p.adjust.method)
+  }
+  out
+}
+
 ##################### Divide-and-conquer core function ########################
 
 .MetaHD_DC_core <- function(vars_in_group, y, Slist, Psi, initPsi, method, bscov, est.wscor, shrinkCor, optim.algorithm, optim.maxiter, rigls.iter, impute.na, impute.var, K, p, q) {

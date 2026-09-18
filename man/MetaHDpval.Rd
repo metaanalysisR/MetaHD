@@ -10,7 +10,9 @@ MetaHDpval(
   weight = NULL,
   is.onetail = TRUE,
   eff.sign = NULL,
-  alpha = 0.5
+  alpha = 0.5,
+  p.adjust.method = c("none", "holm", "hochberg", "hommel", "bonferroni",
+                      "BH", "BY", "fdr")
 )
 }
 \arguments{
@@ -25,9 +27,15 @@ MetaHDpval(
 \item{eff.sign}{An optional \eqn{K \times N} matrix indicating the signs of effect sizes (e.g., \code{+1} or \code{-1}). Only used when \code{is.onetail = FALSE}. Not relevant for \code{"Vote counting"}.}
 
 \item{alpha}{Numeric value defining the \eqn{p}-value cutoff for the \code{"Vote counting"} method. By default, \code{alpha = 0.5} splits \eqn{p}-values at 0.5. Values between \code{alpha} and \code{1 - alpha} are treated as neutral. If \code{alpha > 1}, it is interpreted as a percentage.}
+
+\item{p.adjust.method}{Character string specifying the method used to adjust the combined \eqn{p}-values for multiple comparisons across outcomes, passed to \code{\link[stats]{p.adjust}}. One of \code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"}, \code{"fdr"}, or \code{"none"}. Default is \code{"none"}, i.e. no adjustment.}
 }
 \value{
-A numeric vector of length \eqn{N} containing the combined \eqn{p}-values for each outcome.
+A list containing \code{p}, an \eqn{N}-dimensional numeric vector of
+the raw combined \eqn{p}-value for each outcome. When \code{p.adjust.method}
+is not \code{"none"}, the list also contains \code{p.adjusted}, the
+corresponding \eqn{p}-value adjusted for multiple comparisons according to
+\code{p.adjust.method}.
 }
 \description{
 Combines individual \eqn{p}-values across multiple studies for each outcome
@@ -80,6 +88,10 @@ MetaHDpval(pmat, method = "wZ", weight = wmat, is.onetail = FALSE, eff.sign = ef
 
 ## Vote counting
 MetaHDpval(pmat, method = "Vote counting", alpha = 0.4)
+
+## Fisher's method with Benjamini-Hochberg adjustment across outcomes
+MetaHDpval(pmat, method = "Fisher", is.onetail = FALSE, eff.sign = eff.sign,
+           p.adjust.method = "BH")
 
 }
 \references{

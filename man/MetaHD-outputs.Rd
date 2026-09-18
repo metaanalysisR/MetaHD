@@ -24,8 +24,9 @@ ignores them.}
 \value{
 \code{summary()} returns a data frame with one row per outcome and
 the columns \code{outcome}, \code{estimate}, \code{std.err}, \code{pVal}
-and \code{I2.stat}. \code{print()} displays a concise overview and
-invisibly returns \code{x}.
+and \code{I2.stat}, plus \code{pVal.adjusted} when \code{x} was fitted
+with \code{p.adjust.method != "none"}. \code{print()} displays a concise
+overview and invisibly returns \code{x}.
 }
 \description{
 \code{summary()} returns the combined meta-analysis results from a

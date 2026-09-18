@@ -23,7 +23,9 @@ MetaHD(
   optim.maxiter = 2000,
   rigls.iter = 1,
   initPsi = NULL,
-  impute.var = 10^4
+  impute.var = 10^4,
+  p.adjust.method = c("none", "holm", "hochberg", "hommel", "bonferroni", 
+                      "BH", "BY", "fdr")
 )
 }
 \arguments{
@@ -76,13 +78,18 @@ candidate partitions.}
 \item{initPsi}{N x N diagonal matrix representing the starting values of the between-study variances to be used in the optimization procedures. If not specified, the starting values in Psi default to a diagonal matrix with variances set to 1.}
 
 \item{impute.var}{multiplier for replacing the missing variances in Slist.(a large value, default is 10^4).}
+
+\item{p.adjust.method}{Character string specifying the method used to adjust the outcome-wise \eqn{p}-values (\code{pVal}) for multiple comparisons across outcomes, passed to \code{\link[stats]{p.adjust}}. One of \code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"}, \code{"fdr"}, or \code{"none"}. Default is \code{"none"}, i.e. no adjustment.}
 }
 \value{
 A list of objects containing :
 \itemize{
 \item \code{estimate}: An \eqn{N}-dimensional vector of the combined estimates.
 \item \code{std.err}: An \eqn{N}-dimensional vector of the associated standard errors.
-\item \code{pVal}: An \eqn{N}-dimensional vector of the \eqn{p}-values.
+\item \code{pVal}: An \eqn{N}-dimensional vector of the raw \eqn{p}-values.
+\item \code{pVal.adjusted}: An \eqn{N}-dimensional vector of the \eqn{p}-values
+adjusted for multiple comparisons according to \code{p.adjust.method}. Only
+present when \code{p.adjust.method != "none"}.
 \item \code{I2.stat}: \eqn{I^2} statistics.
 \item \code{clustering_diagnostics}: A list of clustering diagnostic outputs
 returned when \code{useDivideConquer = TRUE} and \code{DCgroups = NULL}.
