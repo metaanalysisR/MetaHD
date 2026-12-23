@@ -27,5 +27,5 @@ devtools::install_github("metaanalysisR/MetaHD")
 [Using MetaHD: A multivariate meta-analysis model for high-dimensional data](https://alyshadelivera.github.io/MetaHD_vignette/)
 
 # To cite
-Liyanage, J.C., Prendergast, L. & De Livera, A.M. Evidence synthesis of high-dimensional data. *Sci Rep* (2026). [freely available [here](https://doi.org/10.1038/s41598-026-84538-4)] 
-Liyanage Jayamini C, Prendergast Luke, Staudte Robert, De Livera Alysha M. MetaHD: a multivariate meta-analysis model for metabolomics data. *Bioinformatics*. 2024;40(7) [freely available [here](https://doi.org/10.1093/bioinformatics/btae470)]
+- Liyanage, J.C., Prendergast, L. & De Livera, A.M. Evidence synthesis of high-dimensional data. *Sci Rep* (2026). [freely available [here](https://doi.org/10.1038/s41598-026-84538-4)] 
+- Liyanage Jayamini C, Prendergast Luke, Staudte Robert, De Livera Alysha M. MetaHD: a multivariate meta-analysis model for metabolomics data. *Bioinformatics*. 2024;40(7) [freely available [here](https://doi.org/10.1093/bioinformatics/btae470)]
